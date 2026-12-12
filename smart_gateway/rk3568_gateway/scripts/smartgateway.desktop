@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=智能网关
+Exec=/usr/bin/smartgateway
+Icon=/usr/share/icon/icon_smartgateway.png
+Type=Application

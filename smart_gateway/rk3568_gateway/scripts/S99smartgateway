@@ -1,0 +1,46 @@
+#!/bin/sh
+# RK3568 Smart Gateway + Qt UI boot init script (/etc/init.d/S99smartgateway)
+
+GW_DIR="/userdata/RK3568_STM32_SmartGateway/rk3568_gateway"
+QT_SCRIPT="/userdata/RK3568_STM32_SmartGateway/qt_client/scripts/start_qt_ui.sh"
+
+case "$1" in
+  start)
+    echo "Starting RK3568 Smart Gateway..."
+    if [ -x "$GW_DIR/build/rk3568_gateway" ]; then
+      cd "$GW_DIR" || exit 1
+      killall rk3568_gateway 2>/dev/null || true
+      nohup ./build/rk3568_gateway >/userdata/gw_stdout.log 2>&1 </dev/null &
+    fi
+    if [ -x "$QT_SCRIPT" ]; then
+      (
+        i=0
+        while [ $i -lt 30 ]; do
+          if [ -S /var/run/wayland-0 ] && pidof rk3568_gateway >/dev/null 2>&1; then
+            break
+          fi
+          sleep 1
+          i=$((i + 1))
+        done
+        sleep 2
+        killall SmartGatewayClient 2>/dev/null || true
+        nohup "$QT_SCRIPT" >/userdata/qt_ui.log 2>&1 </dev/null &
+      ) &
+    fi
+    ;;
+  stop)
+    echo "Stopping RK3568 Smart Gateway & Qt UI..."
+    killall SmartGatewayClient 2>/dev/null || true
+    killall rk3568_gateway 2>/dev/null || true
+    ;;
+  restart)
+    "$0" stop
+    sleep 1
+    "$0" start
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart}"
+    exit 1
+    ;;
+esac
+exit 0

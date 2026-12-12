@@ -1,0 +1,35 @@
+# Build outputs
+**/build/
+*.o
+*.obj
+*.exe
+*.out
+*.elf
+*.hex
+*.bin
+*.axf
+.qmake.stash
+Makefile*
+!rk3568_gateway/CMakeLists.txt
+
+# Runtime generated data
+rk3568_gateway/logs/*
+rk3568_gateway/data/*
+rk3568_gateway/snapshots/*
+rk3568_gateway/records/*
+rk3568_gateway/stream/*
+rk3568_gateway/third_party/*.c
+rk3568_gateway/third_party/*.h
+
+# IDE / OS
+.vscode/
+*.uvguix.*
+*.uvoptx
+stm32f103_node/Objects/
+stm32f103_node/Listings/
+stm32f103_node/DebugConfig/
+stm32f103_node/*.log
+__pycache__/
+*.pyc
+Thumbs.db
+.DS_Store

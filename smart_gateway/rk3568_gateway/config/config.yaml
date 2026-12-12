@@ -1,0 +1,44 @@
+# RK3568 智能网关配置文件 (YAML)
+
+gateway:
+  http_listen: "http://0.0.0.0:8080"
+  web_root: "../web_client"
+  log_file: "./logs/gateway.log"
+  db_file: "./data/gateway.db"
+
+zigbee:
+  enabled: true
+  device: "auto"
+  baudrate: 115200
+
+mqtt:
+  enabled: true
+  host: "127.0.0.1"
+  port: 1883
+  client_id: "RK3568_Gateway"
+  username: ""
+  password: ""
+  topic_up: "smart_gateway/sensor/up"
+  topic_down: "smart_gateway/ctrl/down"
+
+video:
+  # OV5695 MIPI-CSI 摄像头在 RK3568 上通常为 /dev/video0 (rkisp_mainpath)，格式为 NV12
+  # 若有多个节点，请用 v4l2-ctl --list-devices 确认 rkisp_mainpath 对应节点
+  device: "/dev/video0"
+  pixel_format: "NV12"
+  use_test_src: false
+  width: 640
+  height: 480
+  fps: 15
+  snapshot_dir: "./snapshots"
+  record_dir: "./records"
+
+thresholds:
+  temp_max: 35.0
+  humi_max: 85.0
+  light_min: 100
+  ir_alarm: true
+  auto_alarm: true
+
+qt_server:
+  port: 9000

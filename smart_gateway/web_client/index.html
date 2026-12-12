@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RK3568 智能控制中心</title>
+    <style>
+        :root {
+            --primary: #5c67f2;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --bg: #f0f2f5;
+            --card: #ffffff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+            padding: 0 25px;
+            border-radius: 16px;
+            min-height: 60px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-tag {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+        /* 主区域布局 */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-height: 0;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #1f2937;
+        }
+
+        /* 视频区域 - 保留原样式，仅替换内部为video标签 */
+        .video-box {
+            width: 100%;
+            background: #000;
+            border-radius: 12px;
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+            border: 4px solid #fff;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .video-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        /* 按钮通用 */
+        .btn {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            font-size: 13px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-cap {
+            background: var(--success);
+        }
+
+        .btn-rec {
+            background: var(--danger);
+        }
+
+        .btn-stream-start {
+            background: var(--info);
+        }
+
+        .btn-stream-stop {
+            background: #64748b;
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 控制面板 */
+        .control-item {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border: 1px solid #edf2f7;
+        }
+
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        input[type=range] {
+            width: 100%;
+            accent-color: var(--primary);
+        }
+
+        .dir-btns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .btn-dir {
+            background: #e2e8f0;
+            color: #64748b;
+            padding: 6px;
+            border-radius: 6px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .btn-dir.active {
+            background: #fff;
+            color: var(--primary);
+            border-color: var(--primary);
+            font-weight: bold;
+        }
+
+        /* 开关手柄 */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: .4s;
+            border-radius: 20px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 14px;
+            width: 14px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: var(--primary);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(20px);
+        }
+
+        /* 日志窗口 - 填满剩余空间 */
+        .log-container {
+            background: #0f172a;
+            color: #38bdf8;
+            border-radius: 12px;
+            padding: 15px;
+            flex: 1;
+            overflow-y: auto;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            border: 1px solid #1e293b;
+        }
+
+        .log-line {
+            margin-bottom: 4px;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 2px;
+        }
+
+        .log-time {
+            color: #94a3b8;
+            margin-right: 8px;
+        }
+
+        /* 底部传感器卡片 */
+        .sensor-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .s-card {
+            background: #fff;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+        }
+
+        .s-val {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 4px 0;
+        }
+
+        .s-unit {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <div style="font-size: 20px; font-weight: 800; letter-spacing: 1px;">RK3568 智能网关控制系统</div>
+        <div class="status-tag" id="conn_status">● 连接中</div>
+    </div>
+
+    <div class="main-grid">
+        <!-- 左侧 -->
+        <div class="column">
+            <div class="card" style="flex: 1;">
+                <div class="card-title" style="justify-content: space-between;">
+                    <span>🎥 实时画面监控</span>
+                    <span id="cam_badge" style="font-size:12px; padding:3px 10px; border-radius:12px; background:#fef3c7; color:#92400e;">检测摄像头中...</span>
+                </div>
+                <div class="video-box">
+                    <!-- 替换为video标签，移除原img -->
+                    <img id="videoPlayer" alt="等待推流">
+                </div>
+                <div class="video-bar">
+                    <button id="streamStartBtn" class="btn btn-stream-start">▶ 开始推流</button>
+                    <button id="streamStopBtn" class="btn btn-stream-stop" disabled>⏹ 停止推流</button>
+                    <button id="snapshotBtn" class="btn btn-cap">📸 抓拍照片</button>
+                    <button id="recordBtn" class="btn btn-rec">🔴 视频录制</button>
+                </div>
+            </div>
+
+            <div class="sensor-row">
+                <div class="s-card">
+                    <div>温度</div>
+                    <div class="s-val" id="val_temp">--</div>
+                    <div class="s-unit">°C</div>
+                </div>
+                <div class="s-card">
+                    <div>湿度</div>
+                    <div class="s-val" id="val_humi">--</div>
+                    <div class="s-unit">% RH</div>
+                </div>
+                <div class="s-card">
+                    <div>光照强度</div>
+                    <div class="s-val" id="val_light">--</div>
+                    <div class="s-unit">Lux</div>
+                </div>
+                <div class="s-card">
+                    <div>红外检测</div>
+                    <div class="s-val" id="val_ir" style="font-size:16px; color: var(--success);">正常安全</div>
+                    <div class="s-unit">Status</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧 -->
+        <div class="column">
+            <!-- 控制卡片 -->
+            <div class="card">
+                <div class="card-title">⚙️ 硬件外设控制</div>
+                <div class="control-item">
+                    <label class="label-row">下发通道
+                        <select id="method" style="min-height:42px;padding:0 12px;border:1px solid #cbd5e1;border-radius:8px;color:#334155;background:white">
+                            <option value="all">MQTT + ZigBee</option>
+                            <option value="mqtt">仅 MQTT</option>
+                            <option value="zigbee">仅 ZigBee</option>
+                        </select>
+                    </label>
+                    <div id="links" role="status" style="font-size:14px;color:#475569">正在读取通道状态…</div>
+                    <div id="feedback" style="margin-top:8px;color:#334155">等待节点回报</div>
+                </div>
+
+                <div class="control-item">
+                    <div class="label-row"><span>LED 照明灯</span><label class="switch"><input type="checkbox" id="led_sw"
+                                onchange="control('led_on', +this.checked)"><span class="slider"></span></label></div>
+                    <input type="range" id="led_br" value="50" onchange="control(this.id, +this.value)">
+                </div>
+
+                <div class="control-item">
+                    <div class="label-row"><span>直流电机控制</span><label class="switch"><input type="checkbox" id="motor_sw"
+                                onchange="control('motor_on', +this.checked)"><span class="slider"></span></label></div>
+                    <input type="range" id="motor_sp" value="30" onchange="control(this.id, +this.value)">
+                    <div class="dir-btns">
+                        <button id="dir_f" class="btn-dir active" onclick="setMotorDirUser(1)">正向旋转</button>
+                        <button id="dir_r" class="btn-dir" onclick="setMotorDirUser(0)">反向旋转</button>
+                    </div>
+                </div>
+
+                <div class="control-item" style="border-left: 4px solid var(--warning); margin-bottom: 0;">
+                    <div class="label-row"><span>紧急蜂鸣报警</span><label class="switch"><input type="checkbox"
+                                id="buzzer_sw" onchange="control('buzzer', +this.checked)"><span
+                                class="slider"></span></label></div>
+                </div>
+            </div>
+
+            <!-- 日志卡片 -->
+            <div class="card" style="flex: 1; min-height: 0;">
+                <div class="card-title">📜 系统运行日志</div>
+                <div class="log-container" id="log_box">
+                    <div class="log-line"><span class="log-time">[00:00:00]</span>系统初始化完成...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        const video = $('videoPlayer');
+        let recording = false;
+        let busy = false;
+        let revision = 0;
+        let polling = false;
+
+        function addLog(message) {
+            const box = $('log_box');
+            const line = document.createElement('div');
+            line.className = 'log-line';
+            line.textContent = '[' + new Date().toLocaleTimeString() + '] ' + message;
+            box.appendChild(line);
+            if (box.childElementCount > 150) box.firstElementChild.remove();
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function request(url, options = {}) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 8000);
+            try {
+                const response = await fetch(url, {...options, cache:'no-store', signal:controller.signal});
+                const data = await response.json();
+                if (!response.ok || data.ok === false) throw Error(data.error || 'HTTP ' + response.status);
+                return data;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        let queue = Promise.resolve();
+        let pending = 0;
+        function post(path, body = {}) {
+            ++revision;
+            ++pending;
+            queue = queue.then(() => request(path, {
+                method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+            })).then(data => addLog(data.file || '网关已响应 ' + path))
+               .catch(error => addLog('操作失败 ' + error.message))
+               .finally(() => { if (--pending === 0) refresh(); });
+            return queue;
+        }
+
+        function control(key, value) {
+            const payload = {[key]:value};
+            if (key === 'led_on' && value && +$('led_br').value === 0) {
+                payload.led_bri = 60;
+                $('led_br').value = 60;
+            }
+            if (key === 'led_br' && !value) payload.led_on = 0;
+            return post('/api/control', {type:'control', method:$('method').value, payload});
+        }
+        function setMotorDirUser(dir) { control('motor_dir', dir); }
+        async function camera(action) {
+            if (busy) return;
+            busy = true;
+            await post('/api/camera/' + action);
+            busy = false;
+        }
+        $('streamStartBtn').onclick = () => camera('start_stream');
+        $('streamStopBtn').onclick = () => camera('stop_stream');
+        $('snapshotBtn').onclick = () => camera('snapshot');
+        $('recordBtn').onclick = () => camera(recording ? 'stop_record' : 'start_record');
+        video.onerror = () => video.removeAttribute('src');
+
+        function applyState(data) {
+            for (const key of ['temp','humi','light']) $('val_' + key).innerText = data[key] ?? '--';
+            const triggered = data.ir_trig === 1 || data.ir === 1 || data.ir > 2000;
+            $('val_ir').innerText = triggered ? '有人' : '正常安全';
+            $('val_ir').style.color = triggered ? 'var(--danger)' : 'var(--success)';
+            $('links').textContent = [
+                data.mqtt_online ? 'MQTT 已连接' : 'MQTT 离线',
+                data.zigbee_online ? 'ZigBee 串口就绪' : 'ZigBee 不可用',
+                data.node_online ? '节点在线' : '节点离线'
+            ].join(' · ');
+            $('feedback').textContent = data.reported_led >= 0 && data.reported_buzzer >= 0
+                ? '节点回报　LED ' + (data.reported_led ? '开' : '关') + ' · 蜂鸣器 ' + (data.reported_buzzer ? '开' : '关')
+                : '暂无节点回报';
+            $('led_sw').checked = !!data.led_on && data.led_br > 0;
+            $('motor_sw').checked = !!data.motor_on;
+            $('buzzer_sw').checked = !!data.buzzer;
+            for (const key of ['led_br','motor_sp']) {
+                if (!$(key).matches(':active')) $(key).value = data[key] ?? 0;
+            }
+            $('dir_f').classList.toggle('active', data.motor_dir === 1);
+            $('dir_r').classList.toggle('active', data.motor_dir === 0);
+            const live = !!data.video_streaming;
+            if (live && !video.hasAttribute('src')) video.src = '/api/video/stream';
+            if (!live && video.hasAttribute('src')) video.removeAttribute('src');
+            recording = !!data.video_recording;
+            $('streamStartBtn').disabled = live;
+            $('streamStopBtn').disabled = !live;
+            $('recordBtn').textContent = recording ? '停止录制' : '视频录制';
+            $('conn_status').innerText = '● 网关在线';
+            $('conn_status').style.color = '#fff';
+            const badge = $('cam_badge');
+            if (badge) {
+                badge.innerText = data.camera_name || '未检测到摄像头';
+                badge.style.background = data.camera_online ? '#dcfce7' : '#fef3c7';
+                badge.style.color = data.camera_online ? '#166534' : '#92400e';
+            }
+        }
+        async function refresh() {
+            if (polling || pending) return;
+            polling = true;
+            const stamp = revision;
+            try {
+                const data = await request('/api/status');
+                if (stamp === revision) applyState(data);
+            } catch (error) {
+                $('feedback').textContent = '暂无节点回报';
+                $('links').textContent = '网关断开，通道状态未知';
+                $('conn_status').innerText = '● 连接断开';
+                $('conn_status').style.color = '#ffb4b4';
+            } finally {
+                polling = false;
+                if (stamp !== revision && !pending) refresh();
+            }
+        }
+        refresh();
+        setInterval(refresh, 800);
+    </script>
+</body>
+</html>
